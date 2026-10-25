@@ -97,15 +97,16 @@ int main() {
             std::vector<cv::Point> approx;
             cv::approxPolyDP(cnt, approx, epsilon, true); // true = closed curve
 
-            if (approx.size() == 4) {
+            if (approx.size() == 4) { // if approxDP simplified the shape to rectangle
                 cv::Mat mask = cv::Mat::zeros(gray.size(), CV_8UC1); 
                 std::vector<std::vector<cv::Point>> poly(1, approx);
-                cv::fillPoly(mask, poly, cv::Scalar(255));  // fill the A4 white pad
+                cv::fillPoly(mask, poly, cv::Scalar(255));  // fill the A4 white pad from inside with white
 
                 cv::Mat roi;
                 gray.copyTo(roi, mask); // roi have the A4 pad with the X, all the other is black pixels
                 cv::Mat thresh; 
                 cv::adaptiveThreshold(roi, thresh, 255, cv::ADAPTIVE_THRESH_GAUSSIAN_C, cv::THRESH_BINARY_INV, 11, 2);
+                // thresh is all black, and the X in white
 
                 double x_percentage_blackInk = (double)cv::countNonZero(thresh) / area; 
                 if (x_percentage_blackInk > 0.02 && x_percentage_blackInk < 0.50) {
