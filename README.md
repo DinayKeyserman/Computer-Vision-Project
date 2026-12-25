@@ -108,7 +108,7 @@ Run these from the project root, inside Linux or WSL.
 | Run without compiling | `bash run.sh` |
 | Run a specific video | `echo 3 \| bash run.sh` |
 
-`run.sh` starts the processes in the required order: `video_player`, then `slow_algorithm`, then `fast_algorithm` 3 seconds later. To change the delay, use `FAST_DELAY=5 bash run.sh`. It also stops leftover processes from earlier runs, and stops everything when the video ends.
+`run.sh` starts the processes in the required order: `video_player`, then `slow_algorithm`, then `fast_algorithm`. To wait a few seconds before starting `fast_algorithm`, use `FAST_DELAY=3 bash run.sh`. It also stops leftover processes from earlier runs, and stops everything when the video ends.
 
 **Controls** (click the video window first): `Space` pauses and resumes, `q` quits.
 

@@ -8,7 +8,7 @@
 set -e
 # Seconds to wait between starting slow_algorithm and fast_algorithm.
 # Override like this: FAST_DELAY=5 ./run.sh
-FAST_DELAY=${FAST_DELAY:-3}
+FAST_DELAY=${FAST_DELAY:-0}
 cd "$(dirname "$0")/Processes"
 
 for exe in video_player slow_algorithm fast_algorithm; do
