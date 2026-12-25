@@ -5,3 +5,5 @@ Camera_Calibration/Calibration_Vid.mp4
 Processes/fast_algorithm
 Processes/slow_algorithm
 Processes/video_player
+build/
+Processes/*.log
