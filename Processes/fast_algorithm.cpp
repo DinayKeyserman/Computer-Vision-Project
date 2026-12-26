@@ -9,6 +9,8 @@
 #include <vector>
 #include <string>
 #include <cstring>
+#include <algorithm> // Required for std::rotate
+#include <cfloat>    // Required for FLT_MAX
 
 
 struct DetectionResult {   // Recieves from Slow Algorithm
@@ -33,6 +35,18 @@ struct TrackingStatusMsg {  // Sends to Slow Algorithm
     float last_confidence;
     long long timestamp_ms; 
 };
+
+// Average distance in pixels between the corners and the A4 model projected with the best matching pose
+float getReprojectionError(const std::vector<cv::Point3f>& obj_points, const std::vector<cv::Point2f>& corners,
+                           const cv::Mat& camera_matrix, const cv::Mat& dist_coeffs) {
+    cv::Mat rvec, tvec;
+    if (!cv::solvePnP(obj_points, corners, camera_matrix, dist_coeffs, rvec, tvec)) return FLT_MAX;
+    std::vector<cv::Point2f> projected_points;
+    cv::projectPoints(obj_points, rvec, tvec, camera_matrix, dist_coeffs, projected_points);
+    float total_error = 0.0f;
+    for (int i = 0; i < 4; ++i) total_error += cv::norm(corners[i] - projected_points[i]);
+    return total_error / 4.0f;
+}
 
 int main() {
     cv::Mat camera_matrix, dist_coeffs;
@@ -114,6 +128,21 @@ int main() {
             DetectionResult* res = static_cast<DetectionResult*>(result_msg.data());
             if (res->valid && res->confidence > 0.5f) { // 50% 
                 tracked_corners.assign(res->corners, res->corners + 4); // indexes 0-3
+
+                // From a tilted view the long edge of the A4 can look shorter than the short edge, so the Slow Algorithm
+                // may send the corners shifted by one (roll is wrong by 90 degrees). Keep the order that fits the A4 better.
+                std::vector<cv::Point2f> shifted_corners = tracked_corners;
+                cv::Point2f center = (tracked_corners[0] + tracked_corners[1] + tracked_corners[2] + tracked_corners[3]) / 4.0f;
+                auto angle = [&center](const cv::Point2f& p) { return std::atan2(p.y - center.y, p.x - center.x); };
+                // the Slow Algorithm sorts the corners by angle, so if the first is not the smallest it already shifted them by one:
+                // undo that shift (3 steps forward = 1 back), otherwise add it. Shifting the wrong way would turn roll by 180 degrees.
+                bool already_shifted = angle(tracked_corners[0]) > angle(tracked_corners[3]);
+                std::rotate(shifted_corners.begin(), shifted_corners.begin() + (already_shifted ? 3 : 1), shifted_corners.end());
+                if (getReprojectionError(obj_points, shifted_corners, camera_matrix, dist_coeffs) <
+                    getReprojectionError(obj_points, tracked_corners, camera_matrix, dist_coeffs)) {
+                    tracked_corners = shifted_corners;
+                }
+
                 current_confidence = res->confidence;
                 tracking = true;
                 prev_gray = cv::Mat(); // creates empty matrix for skip optical flow for one frame
